@@ -1,358 +1,358 @@
 
-import base64
-import json
-from pathlib import Path
-
 import streamlit as st
 import streamlit.components.v1 as components
-
-
-def _ambient():
-    audio_file = Path(__file__).parent / "ambient.mp3"
-
-    if audio_file.exists():
-        encoded = base64.b64encode(
-            audio_file.read_bytes()
-        ).decode("utf-8")
-
-        return f"data:audio/mpeg;base64,{encoded}"
-
-    return ""
-
+import json
 
 def show_intro():
 
-    if st.session_state.get("_intro_shown", False):
-        return
-
-    st.session_state["_intro_shown"] = True
-
-    ambient = _ambient()
-
     js = r"""
     (() => {
+        if (window.parent.__crIntro) return;
+        window.parent.__crIntro = true;
 
-      const parentDoc = window.parent.document;
+        const doc = window.parent.document;
 
-      if (parentDoc.getElementById("cr-intro")) return;
+        const intro = doc.createElement("div");
+        intro.id = "cr-intro";
 
-      const intro = parentDoc.createElement("div");
-      intro.id = "cr-intro";
-
-      intro.innerHTML = `
-      <style>
+        intro.innerHTML = `
+        <style>
         #cr-intro {
-          position: fixed;
-          inset: 0;
-          z-index: 2147483647;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 20px;
-          padding: 20px;
-          overflow: hidden;
-          background: #0c0d12;
-          font-family: Inter, sans-serif;
-          text-align: center;
-          color: #F4F7FB;
-          transition: opacity .7s ease;
+            position: fixed;
+            inset: 0;
+            z-index: 2147483647;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            padding: 20px;
+            text-align: center;
+            overflow: hidden;
+            background: #0c0d12;
+            font-family: Inter, sans-serif;
+            transition: opacity .7s ease;
+        }
+
+        #cr-intro * {
+            box-sizing: border-box;
+        }
+
+        #cr-intro .bg {
+            position: absolute;
+            inset: -15%;
+            background:
+                radial-gradient(circle at 24% 20%, rgba(0,209,176,.20), transparent 40%),
+                radial-gradient(circle at 78% 72%, rgba(245,180,0,.16), transparent 42%),
+                radial-gradient(circle at 58% 10%, rgba(95,225,205,.10), transparent 32%);
+            filter: blur(40px);
+            animation: cr-drift 24s ease-in-out infinite alternate;
+        }
+
+        @keyframes cr-drift {
+            from { transform: translate(-3%,-2%) scale(1); }
+            to { transform: translate(3%,3%) rotate(8deg) scale(1.12); }
         }
 
         #cr-intro canvas {
-          position: relative;
+            position: relative;
+            z-index: 1;
         }
 
         #cr-intro .globe {
-          width: min(340px, 75vw, 38vh);
-          aspect-ratio: 1;
+            width: min(340px, 75vw, 38vh);
+            aspect-ratio: 1;
         }
 
         #cr-intro .title {
-          font-size: clamp(28px, 5vw, 52px);
-          font-weight: 800;
-          letter-spacing: 1px;
+            position: relative;
+            z-index: 2;
+            color: #F4F7FB;
+            font-size: clamp(1.6rem, 5.6vw, 3.4rem);
+            font-weight: 800;
+            letter-spacing: .02em;
+            line-height: 1.05;
+            text-transform: uppercase;
         }
 
         #cr-intro .title em {
-          color: #F5B400;
-          font-style: italic;
+            color: #F5B400;
+            font-style: italic;
         }
 
         #cr-intro .subtitle {
-          color: #9fb0c8;
-          font-size: 14px;
-          max-width: 520px;
+            position: relative;
+            z-index: 2;
+            color: #9fb0c8;
+            font-size: .95rem;
+            max-width: 34rem;
         }
 
         #cr-intro .ticker {
-          color: #5fe1cd;
-          font-size: 11px;
-          letter-spacing: 3px;
-          overflow: hidden;
+            position: relative;
+            z-index: 2;
+            width: min(640px, 90vw);
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        #cr-intro .ticker span {
+            display: inline-block;
+            padding: 0 15px;
+            color: #5fe1cd;
+            font-size: .72rem;
+            letter-spacing: .15em;
+            animation: cr-ticker 18s linear infinite;
+        }
+
+        @keyframes cr-ticker {
+            from { transform: translateX(100%); }
+            to { transform: translateX(-100%); }
         }
 
         #cr-intro .bar {
-          width: min(480px, 80vw);
-          height: 3px;
-          background: #262a36;
+            position: relative;
+            z-index: 2;
+            width: min(420px, 80vw);
+            height: 2px;
+            background: #262a36;
+            margin-top: 8px;
         }
 
-        #cr-intro .progress {
-          height: 100%;
-          width: 0;
-          background: linear-gradient(
-            90deg, #00A88F, #F5B400
-          );
+        #cr-intro .bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg,#00A88F,#F5B400);
+            transition: width .1s linear;
         }
 
-        #cr-intro .message {
-          color: #9fb0c8;
-          font-size: 12px;
+        #cr-intro .status {
+            position: relative;
+            z-index: 2;
+            color: #6b7689;
+            font-size: .75rem;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            min-height: 18px;
         }
 
-        #cr-intro .robot {
-          position: fixed;
-          left: 25px;
-          top: 35px;
-          cursor: pointer;
-          font-size: 30px;
-          background: none;
-          border: none;
-          color: white;
+        #cr-intro .enter {
+            position: relative;
+            z-index: 3;
+            margin-top: 8px;
+            padding: 9px 22px;
+            background: transparent;
+            color: #5FE1CD;
+            border: 1px solid rgba(95,225,205,.5);
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            transition: all .25s ease;
+        }
+
+        #cr-intro .enter:hover {
+            background: rgba(95,225,205,.10);
+            border-color: #5FE1CD;
         }
 
         @media (prefers-reduced-motion: reduce) {
-          #cr-intro * {
-            animation: none !important;
-          }
+            #cr-intro .bg,
+            #cr-intro .ticker span {
+                animation: none;
+            }
         }
-      </style>
+        </style>
 
-      <canvas class="globe" width="680" height="680"></canvas>
+        <div class="bg"></div>
 
-      <div class="title">
-        CREDIT RISK <em>DASHBOARD</em>
-      </div>
+        <canvas class="globe" width="680" height="680"></canvas>
 
-      <div class="subtitle">
-        Default prediction, model comparison and
-        loan acceptance strategy, in one place.
-      </div>
+        <div class="title">
+            Credit Risk <em>Dashboard</em>
+        </div>
 
-      <div class="ticker">
-        DATA ANALYSIS · MODEL COMPARISON ·
-        LOAN SCORING · PORTFOLIO ANALYTICS · AI CHATBOT
-      </div>
+        <div class="subtitle">
+            Default prediction, model comparison and loan acceptance strategy, in one place.
+        </div>
 
-      <div class="bar">
-        <div class="progress"></div>
-      </div>
+        <div class="ticker">
+            <span>DATA ANALYSIS</span>
+            <span>MODEL COMPARISON</span>
+            <span>ACCEPTANCE STRATEGY</span>
+            <span>LOAN SCORING</span>
+            <span>PORTFOLIO ANALYTICS</span>
+        </div>
 
-      <div class="message">
-        Preparing your dashboard...
-      </div>
+        <div class="bar">
+            <div class="bar-fill"></div>
+        </div>
 
-      <button class="robot" aria-label="Open sidebar">
-        🤖
-      </button>
-      `;
+        <div class="status">Preparing your dashboard...</div>
 
-      parentDoc.body.appendChild(intro);
+        <button class="enter" type="button">ENTER →</button>
+        `;
 
-      const canvas = intro.querySelector(".globe");
-      const ctx = canvas.getContext("2d");
+        doc.body.appendChild(intro);
 
-      const progress = intro.querySelector(".progress");
-      const message = intro.querySelector(".message");
+        // Animated globe
+        const canvas = intro.querySelector(".globe");
+        const ctx = canvas.getContext("2d");
 
-      const reducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
+        const center = 340;
+        const radius = 190;
+        const points = [];
 
-      const center = 340;
-      const radius = 190;
-
-      let animationFrame = null;
-      let timer = null;
-      let start = performance.now();
-      let finished = false;
-
-      // Generate a dotted rotating globe.
-      const points = [];
-
-      for (let lat = -80; lat <= 80; lat += 5) {
-        for (let lon = -180; lon <= 180; lon += 5) {
-          const p = lat * Math.PI / 180;
-          const l = lon * Math.PI / 180;
-
-          points.push({
-            x: Math.cos(p) * Math.sin(l),
-            y: Math.sin(p),
-            z: Math.cos(p) * Math.cos(l)
-          });
-        }
-      }
-
-      function draw(time) {
-
-        if (finished || !intro.isConnected) return;
-
-        ctx.clearRect(0, 0, 680, 680);
-
-        const rotation = reducedMotion
-          ? 0
-          : time / 5000;
-
-        const glow = ctx.createRadialGradient(
-          center, center, 100,
-          center, center, 260
-        );
-
-        glow.addColorStop(0, "rgba(0,168,143,.25)");
-        glow.addColorStop(1, "rgba(0,168,143,0)");
-
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(center, center, 260, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#0B2545";
-        ctx.beginPath();
-        ctx.arc(center, center, radius, 0, Math.PI * 2);
-        ctx.fill();
-
-        for (const point of points) {
-
-          const x =
-            point.x * Math.cos(rotation) -
-            point.z * Math.sin(rotation);
-
-          const z =
-            point.x * Math.sin(rotation) +
-            point.z * Math.cos(rotation);
-
-          if (z <= 0) continue;
-
-          const px = center + radius * x;
-          const py = center - radius * point.y;
-
-          ctx.fillStyle =
-            `rgba(95,225,205,${0.25 + z * 0.75})`;
-
-          ctx.beginPath();
-          ctx.arc(
-            px, py,
-            1.2 + z * 1.5,
-            0, Math.PI * 2
-          );
-          ctx.fill();
+        // Generate points over a sphere
+        for (let lat = -80; lat <= 80; lat += 5) {
+            for (let lon = -180; lon <= 180; lon += 5) {
+                points.push([lon, lat]);
+            }
         }
 
-        if (!reducedMotion) {
-          animationFrame = requestAnimationFrame(draw);
+        let animationFrame;
+
+        function drawGlobe(time) {
+            if (!intro.isConnected) {
+                cancelAnimationFrame(animationFrame);
+                return;
+            }
+
+            ctx.clearRect(0, 0, 680, 680);
+
+            const rotation = time * 0.00015;
+
+            const glow = ctx.createRadialGradient(
+                center, center, radius * .6,
+                center, center, radius * 1.3
+            );
+
+            glow.addColorStop(0, "rgba(0,168,143,.25)");
+            glow.addColorStop(1, "rgba(0,168,143,0)");
+
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(center, center, radius * 1.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#0B2545";
+            ctx.beginPath();
+            ctx.arc(center, center, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            points.forEach(([lon, lat]) => {
+                const longitude = (lon * Math.PI / 180) + rotation;
+                const latitude = lat * Math.PI / 180;
+
+                const x = Math.cos(latitude) * Math.sin(longitude);
+                const y = Math.sin(latitude);
+                const z = Math.cos(latitude) * Math.cos(longitude);
+
+                if (z > 0) {
+                    const px = center + radius * x;
+                    const py = center - radius * y;
+
+                    ctx.fillStyle = `rgba(95,225,205,${.25 + .75*z})`;
+                    ctx.beginPath();
+                    ctx.arc(px, py, 1.2 + 1.4*z, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            // Orbital rings
+            const orbitColors = ["#5fe1cd", "#00A88F", "#F5B400"];
+
+            orbitColors.forEach((color, i) => {
+                const angle = rotation * (i + 1);
+                const orbitRadius = 225 + i * 25;
+
+                ctx.strokeStyle = color;
+                ctx.globalAlpha = .35;
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(center, center, orbitRadius, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = color;
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 15;
+                ctx.beginPath();
+                ctx.arc(
+                    center + orbitRadius * Math.cos(angle),
+                    center + orbitRadius * Math.sin(angle),
+                    5, 0, Math.PI * 2
+                );
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+
+            animationFrame = requestAnimationFrame(drawGlobe);
         }
-      }
 
-      draw(0);
+        animationFrame = requestAnimationFrame(drawGlobe);
 
-      // Optional ambient audio.
-      const audioSource = "__AMBIENT__";
-      const audio = audioSource
-        ? new Audio(audioSource)
-        : null;
+        // Loading animation
+        const bar = intro.querySelector(".bar-fill");
+        const status = intro.querySelector(".status");
+        const enter = intro.querySelector(".enter");
 
-      if (audio) {
-        audio.volume = 0.25;
-        audio.loop = false;
+        const messages = [
+            "Loading loan data",
+            "Preparing the risk models",
+            "Building the acceptance strategy",
+            "Your dashboard is ready"
+        ];
 
-        audio.play().catch(() => {
-          // Browser autoplay restrictions are normal.
-        });
-      }
+        let progress = 0;
+        let timer = null;
 
-      // Progress and automatic transition.
-      const duration = 7000;
+        function updateProgress() {
+            progress += 1;
+            bar.style.width = progress + "%";
 
-      const steps = [
-        "Loading loan data...",
-        "Preparing the risk models...",
-        "Building the acceptance strategy...",
-        "Your dashboard is ready."
-      ];
+            const index = Math.min(
+                3,
+                Math.floor(progress / 25)
+            );
 
-      function closeIntro() {
+            status.textContent = messages[index];
 
-        if (finished) return;
-
-        finished = true;
-
-        if (timer) clearInterval(timer);
-
-        if (animationFrame !== null) {
-          cancelAnimationFrame(animationFrame);
+            if (progress >= 100) {
+                clearInterval(timer);
+                status.textContent = "Your dashboard is ready";
+            }
         }
 
-        if (audio) {
-          audio.pause();
-          audio.currentTime = 0;
+        timer = setInterval(updateProgress, 80);
+
+        // Close intro when ENTER is clicked
+        function closeIntro() {
+            clearInterval(timer);
+            cancelAnimationFrame(animationFrame);
+
+            intro.style.opacity = "0";
+
+            setTimeout(() => {
+                intro.remove();
+                window.parent.__crIntro = false;
+            }, 700);
         }
 
-        intro.style.opacity = "0";
-
-        setTimeout(() => {
-          intro.remove();
-        }, 750);
-      }
-
-      timer = setInterval(() => {
-
-        const elapsed = performance.now() - start;
-
-        const percentage = Math.min(
-          elapsed / duration, 1
-        );
-
-        progress.style.width =
-          (percentage * 100) + "%";
-
-        message.textContent =
-          steps[Math.min(
-            3, Math.floor(percentage * 4)
-          )];
-
-        if (percentage >= 1) {
-          closeIntro();
-        }
-
-      }, 50);
-
-      // Robot opens the Streamlit sidebar.
-      intro.querySelector(".robot").onclick = () => {
-
-        const button = parentDoc.querySelector(
-          '[data-testid="stExpandSidebarButton"]'
-        );
-
-        if (button) button.click();
-      };
+        enter.addEventListener("click", closeIntro);
 
     })();
     """
 
-    js = js.replace(
-        "__AMBIENT__",
-        json.dumps(ambient)[1:-1]
+    components.html(
+        f"""
+        <script>
+        const script = window.parent.document.createElement("script");
+        script.textContent = {json.dumps(js)};
+        window.parent.document.body.appendChild(script);
+        </script>
+        """,
+        height=0,
+        scrolling=False
     )
-
-    html = (
-        "<script>"
-        "const script = parent.document.createElement('script');"
-        "script.textContent = "
-        + json.dumps(js).replace("</", "<\\/")
-        + ";"
-        "parent.document.body.appendChild(script);"
-        "</script>"
-    )
-
-    components.html(html, height=1)
